@@ -16,6 +16,7 @@ class OverlayService : Service() {
     private lateinit var wm: WindowManager
     private var view: View? = null
     private var label: TextView? = null
+    private var lastState: Boolean = false
 
     private val rainbowBright = intArrayOf(
         Color.parseColor("#FFFF3B30"),
@@ -101,6 +102,7 @@ class OverlayService : Service() {
         view = tv
         try {
             wm.addView(tv, lp)
+            lastState = ShizukuBridge.isAirplaneModeOn(this)
             updateLabel()
         } catch (t: Throwable) {
             stopSelf()
@@ -117,20 +119,20 @@ class OverlayService : Service() {
 
     private fun toggle() {
         val ctx = applicationContext
-        val wantOff = !ShizukuBridge.isAirplaneModeOn(ctx)
+        val wantOff = !lastState
         if (ShizukuBridge.hasPermission()) {
             ShizukuBridge.setAirplaneMode(ctx, wantOff)
         } else {
             ShizukuBridge.setNetworkEnabledOldApi(ctx, !wantOff)
         }
+        lastState = wantOff
         updateLabel()
     }
 
     private fun updateLabel() {
-        val off = ShizukuBridge.isAirplaneModeOn(this)
         val tv = label ?: return
         tv.text = "Lương"
-        tv.background = rainbowDrawable(if (off) rainbowDark else rainbowBright)
+        tv.background = rainbowDrawable(if (lastState) rainbowDark else rainbowBright)
     }
 
     override fun onDestroy() {
