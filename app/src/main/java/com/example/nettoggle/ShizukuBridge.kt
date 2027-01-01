@@ -3,6 +3,7 @@ package com.example.nettoggle
 import android.content.Context
 import android.provider.Settings
 import rikka.shizuku.Shizuku
+import java.lang.reflect.Method
 
 object ShizukuBridge {
     const val REQ_PERM = 4242
@@ -16,6 +17,21 @@ object ShizukuBridge {
         if (isAlive() && !hasPermission()) Shizuku.requestPermission(REQ_PERM)
     }
 
+    private fun newProcess(cmd: Array<String>): Process? {
+        return try {
+            val m: Method = Shizuku::class.java.getDeclaredMethod(
+                "newProcess",
+                Array<String>::class.java,
+                Array<String>::class.java,
+                String::class.java
+            )
+            m.isAccessible = true
+            m.invoke(null, cmd, null, null) as? Process
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
     fun setAirplaneMode(context: Context, enabled: Boolean): Boolean {
         if (!hasPermission()) return false
         return try {
@@ -24,7 +40,7 @@ object ShizukuBridge {
                 "am broadcast -a android.intent.action.AIRPLANE_MODE --ez state ${if (enabled) "true" else "false"}"
             )
             for (c in cmds) {
-                val p = Shizuku.newProcess(arrayOf("sh", "-c", c), null, null)
+                val p = newProcess(arrayOf("sh", "-c", c)) ?: return false
                 if (p.waitFor() != 0) return false
             }
             true
