@@ -32,16 +32,24 @@ object ShizukuBridge {
         }
     }
 
+    private fun run(cmd: String): Boolean {
+        val p = newProcess(arrayOf("sh", "-c", cmd)) ?: return false
+        return p.waitFor() == 0
+    }
+
     fun setAirplaneMode(context: Context, enabled: Boolean): Boolean {
         if (!hasPermission()) return false
         return try {
-            val cmds = arrayOf(
-                "settings put global airplane_mode_on ${if (enabled) 1 else 0}",
-                "am broadcast -a android.intent.action.AIRPLANE_MODE --ez state ${if (enabled) "true" else "false"}"
-            )
-            for (c in cmds) {
-                val p = newProcess(arrayOf("sh", "-c", c)) ?: return false
-                if (p.waitFor() != 0) return false
+            if (enabled) {
+                run("svc wifi disable")
+                run("svc data disable")
+                run("settings put global airplane_mode_on 1")
+                run("am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true")
+            } else {
+                run("settings put global airplane_mode_on 0")
+                run("am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false")
+                run("svc wifi enable")
+                run("svc data enable")
             }
             true
         } catch (t: Throwable) {
