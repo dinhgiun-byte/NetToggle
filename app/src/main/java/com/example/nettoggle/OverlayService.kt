@@ -19,7 +19,12 @@ class OverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         ensureChannel()
-        startForeground(1, buildNotification())
+        try {
+            startForeground(1, buildNotification())
+        } catch (t: Throwable) {
+            stopSelf()
+            return
+        }
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         addOverlay()
     }
