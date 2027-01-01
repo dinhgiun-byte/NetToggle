@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
 import android.view.*
@@ -15,6 +16,24 @@ class OverlayService : Service() {
     private lateinit var wm: WindowManager
     private var view: View? = null
     private var label: TextView? = null
+
+    private val rainbowBright = intArrayOf(
+        Color.parseColor("#FFFF3B30"),
+        Color.parseColor("#FFFF9500"),
+        Color.parseColor("#FFFFCC00"),
+        Color.parseColor("#34C759"),
+        Color.parseColor("#007AFF"),
+        Color.parseColor("#AF52DE")
+    )
+
+    private val rainbowDark = intArrayOf(
+        Color.parseColor("#99222222"),
+        Color.parseColor("#99333333"),
+        Color.parseColor("#99444444"),
+        Color.parseColor("#99222222"),
+        Color.parseColor("#99333333"),
+        Color.parseColor("#99444444")
+    )
 
     override fun onCreate() {
         super.onCreate()
@@ -58,9 +77,11 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         else WindowManager.LayoutParams.TYPE_PHONE
 
+        val size = (72 * resources.displayMetrics.density).toInt()
+
         val lp = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            size,
+            size,
             type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
@@ -70,12 +91,11 @@ class OverlayService : Service() {
         }
 
         val tv = TextView(this).apply {
-            text = "OFF"
+            text = "Lương"
             setTextColor(Color.WHITE)
-            textSize = 18f
-            setPadding(40, 24, 40, 24)
-            setBackgroundColor(Color.parseColor("#CC333333"))
-            setOnClickListener { toggle() }
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setShadowLayer(4f, 0f, 0f, Color.BLACK)
         }
         label = tv
         view = tv
@@ -84,6 +104,14 @@ class OverlayService : Service() {
             updateLabel()
         } catch (t: Throwable) {
             stopSelf()
+        }
+    }
+
+    private fun rainbowDrawable(colors: IntArray): GradientDrawable {
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
+            shape = GradientDrawable.OVAL
+            gradientType = GradientDrawable.LINEAR_GRADIENT
+            setStroke(4, Color.parseColor("#66FFFFFF"))
         }
     }
 
@@ -101,10 +129,8 @@ class OverlayService : Service() {
     private fun updateLabel() {
         val off = ShizukuBridge.isAirplaneModeOn(this)
         val tv = label ?: return
-        tv.text = if (off) "NET OFF" else "NET ON"
-        tv.setBackgroundColor(
-            if (off) Color.parseColor("#CC990000") else Color.parseColor("#CC007733")
-        )
+        tv.text = "Lương"
+        tv.background = rainbowDrawable(if (off) rainbowDark else rainbowBright)
     }
 
     override fun onDestroy() {
