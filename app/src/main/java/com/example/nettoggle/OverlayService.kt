@@ -13,20 +13,31 @@ import androidx.core.app.NotificationCompat
 
 class OverlayService : Service() {
     private lateinit var wm: WindowManager
-    private lateinit var view: View
-    private lateinit var label: TextView
+    private var view: View? = null
+    private var label: TextView? = null
 
     override fun onCreate() {
         super.onCreate()
+        ensureChannel()
         startForeground(1, buildNotification())
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
         addOverlay()
     }
 
+    private fun ensureChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            val nm = getSystemService(NotificationManager::class.java)
+            val ch = NotificationChannel(
+                CHANNEL, "NetToggle", NotificationManager.IMPORTANCE_LOW
+            )
+            nm.createNotificationChannel(ch)
+        }
+    }
+
     private fun buildNotification(): Notification {
         val stop = PendingIntent.getService(
             this, 0, Intent(this, OverlayService::class.java).setAction(ACTION_STOP),
-            PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         return NotificationCompat.Builder(this, CHANNEL)
             .setContentTitle("NetToggle")
@@ -53,7 +64,7 @@ class OverlayService : Service() {
             x = 80; y = 300
         }
 
-        label = TextView(this).apply {
+        val tv = TextView(this).apply {
             text = "OFF"
             setTextColor(Color.WHITE)
             textSize = 18f
@@ -61,9 +72,14 @@ class OverlayService : Service() {
             setBackgroundColor(Color.parseColor("#CC333333"))
             setOnClickListener { toggle() }
         }
-        view = label
-        wm.addView(view, lp)
-        updateLabel()
+        label = tv
+        view = tv
+        try {
+            wm.addView(tv, lp)
+            updateLabel()
+        } catch (t: Throwable) {
+            stopSelf()
+        }
     }
 
     private fun toggle() {
@@ -79,15 +95,17 @@ class OverlayService : Service() {
 
     private fun updateLabel() {
         val off = ShizukuBridge.isAirplaneModeOn(this)
-        label.text = if (off) "NET OFF" else "NET ON"
-        label.setBackgroundColor(
+        val tv = label ?: return
+        tv.text = if (off) "NET OFF" else "NET ON"
+        tv.setBackgroundColor(
             if (off) Color.parseColor("#CC990000") else Color.parseColor("#CC007733")
         )
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        if (::view.isInitialized) runCatching { wm.removeView(view) }
+        val v = view
+        if (v != null) runCatching { wm.removeView(v) }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
