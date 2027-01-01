@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.IBinder
 import android.view.*
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 
 class OverlayService : Service() {
@@ -84,7 +85,8 @@ class OverlayService : Service() {
             size,
             size,
             type,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
@@ -97,6 +99,9 @@ class OverlayService : Service() {
             textSize = 14f
             gravity = Gravity.CENTER
             setShadowLayer(4f, 0f, 0f, Color.BLACK)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { toggle() }
         }
         label = tv
         view = tv
@@ -118,6 +123,7 @@ class OverlayService : Service() {
     }
 
     private fun toggle() {
+        Toast.makeText(this, "Toggle clicked", Toast.LENGTH_SHORT).show()
         val ctx = applicationContext
         val wantOff = !lastState
         if (ShizukuBridge.hasPermission()) {
